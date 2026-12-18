@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net blob: data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mottai: find the subscriptions you're still paying for</title>
+<meta name="description" content="Drop in a bank statement from any bank and see every subscription you pay for, and what each costs you a year. No bank login, and nothing is uploaded.">
+<meta name="theme-color" content="#1B2A6B">
+<meta property="og:title" content="Mottai: find the subscriptions you're still paying for">
+<meta property="og:description" content="Drop in a bank statement from any bank. See every subscription and what it costs you a year. Nothing is uploaded.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:image" content="https://infiniminds-au.github.io/mottai/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>@font-face{font-family:'Zen Kaku Gothic New';font-style:normal;font-display:swap;font-weight:400;src:url(./zen-kaku-gothic-new-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Zen Kaku Gothic New';font-style:normal;font-display:swap;font-weight:700;src:url(./zen-kaku-gothic-new-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Zen Kaku Gothic New';font-style:normal;font-display:swap;font-weight:900;src:url(./zen-kaku-gothic-new-latin-900-normal.woff2) format('woff2')}
+:root{
+  --paper:#FFFFFF; --ai:#1B2A6B; --ai-2:#2B3F9E; --shu:#E03C28; --mist:#5B6488; --rule:rgba(27,42,107,.15); --wash:#FFF1EC;
+  --f:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ai);font-family:var(--f);font-size:17px;line-height:1.55;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+a{color:var(--ai-2)}
+button{font:inherit}
+:focus-visible{outline:3px solid var(--shu);outline-offset:3px;border-radius:6px}
+.wrap{max-width:720px;margin:0 auto;padding:0 22px}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0 8px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px;color:var(--ai);text-decoration:none}
+.drop{width:13px;height:13px;background:var(--shu);border-radius:0 50% 50% 50%;transform:rotate(45deg);display:inline-block}
+.top a.how{font-size:15px;color:var(--mist);text-decoration:none;padding:12px 4px}
+.top a.how:hover{color:var(--ai)}
+.hero{position:relative;padding:34px 0 10px}
+.seal{position:absolute;right:0;top:34px;writing-mode:vertical-rl;font-weight:900;font-size:15px;letter-spacing:.2em;color:var(--shu);
+  border:2.5px solid var(--shu);border-radius:6px;padding:8px 4px;transform:rotate(-4deg);user-select:none}
+h1{font-size:clamp(36px,8.4vw,58px);line-height:1.04;font-weight:900;letter-spacing:-.025em;margin:0 0 18px;max-width:12ch}
+.lede{font-size:19px;max-width:34ch;margin:0 0 30px}
+.basin{position:relative;background:var(--ai);color:#fff;border-radius:26px 26px 40% 40% / 26px 26px 14% 14%;padding:40px 26px 46px;overflow:hidden}
+.basin.over{background:var(--ai-2)}
+.basin .ring{position:absolute;border:2px solid rgba(255,255,255,.7);border-radius:50%;opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.2)}
+.basin.over .ring,.basin .ring.go{animation:ripple 1.4s ease-out forwards}
+.basin .ring:nth-child(4){animation-delay:.25s}.basin .ring:nth-child(5){animation-delay:.5s}
+@keyframes ripple{0%{opacity:.6;transform:translate(-50%,-50%) scale(.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}}
+.drip{position:absolute;right:16%;top:-16px;width:13px;height:13px;background:var(--shu);border-radius:0 50% 50% 50%;transform:rotate(45deg);opacity:0;animation:fall 3.6s cubic-bezier(.5,0,.9,.6) infinite}
+.splash{position:absolute;right:calc(16% - 13px);top:16px;width:40px;height:12px;border:1.5px solid rgba(255,255,255,.8);border-radius:50%;opacity:0;animation:splash 3.6s ease-out infinite}
+@keyframes fall{0%{top:-16px;opacity:0}12%{opacity:1}40%{top:18px;opacity:1}42%{top:20px;opacity:0}100%{opacity:0}}
+@keyframes splash{0%,40%{opacity:0;transform:scale(.3)}44%{opacity:.6}75%{opacity:0;transform:scale(2.2)}100%{opacity:0}}
+.basin.over .drip,.basin.over .splash,.busy .drip,.busy .splash{animation:none;opacity:0}
+.choose{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:var(--ai);color:#fff;border:0;border-radius:14px;padding:16px 24px;font-weight:700;font-size:18px;cursor:pointer;min-height:56px}
+.choose:hover{background:var(--ai-2)}
+.basin .choose{background:#fff;color:var(--ai)}
+.basin .choose:hover{background:#E9ECF8}
+.basin p{margin:14px 0 0;color:rgba(255,255,255,.82);font-size:15px}
+.alts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:22px}
+.linkbtn{background:none;border:0;padding:4px 0;color:var(--ai-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:16px}
+.basin .linkbtn{color:#fff}
+.trust{margin:22px 4px 0;font-size:15px;color:var(--mist);max-width:46ch}
+.paste{display:none;margin-top:18px}
+.paste.on{display:block}
+.paste textarea{width:100%;min-height:150px;border:0;border-radius:12px;padding:12px;font:inherit;font-size:16px;color:var(--ai);background:#fff;resize:vertical}
+.paste .choose{margin-top:10px;padding:12px 20px;min-height:48px;font-size:16px}
+.status{margin-top:16px;font-weight:700;min-height:1.5em}
+.status.err{color:#FFD9D1;font-weight:400}
+.bar{height:6px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden;margin-top:10px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--shu);transition:width .3s}
+.busy .bar{display:block}
+#results{display:none;padding:46px 0 20px;outline:none}
+#results.on{display:block}
+.say{font-weight:700;font-size:21px;line-height:1.3;margin:0}
+.say .big{display:block;font-weight:900;font-size:clamp(64px,17vw,112px);letter-spacing:-.04em;line-height:.95;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.say .big::after{content:"";display:block;height:10px;width:min(100%,6ch);background:var(--shu);border-radius:4px;margin-top:10px}
+.sub-say{color:var(--mist);margin:14px 0 0}
+.tip{font-size:15px;color:var(--mist);margin:26px 0 6px}
+ol.ledger{list-style:none;margin:0;padding:0;border-top:2px solid var(--ai)}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:16px 0;border-bottom:1px solid var(--rule)}
+.row .tick{width:26px;height:26px;margin-top:2px;border-radius:50%;border:2px solid var(--ai);background:var(--ai);cursor:pointer;display:grid;place-items:center;padding:0}
+.row .tick::after{content:"";width:10px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.row.off .tick{background:transparent}
+.row.off .tick::after{display:none}
+.row.off .nm,.row.off .yr{color:var(--mist);text-decoration:line-through}
+.nm{font-weight:700;font-size:18px;line-height:1.3}
+.meta{grid-column:2/4;font-size:15px;color:var(--mist);display:flex;flex-wrap:wrap;gap:2px 16px}
+.meta a{font-weight:700;display:inline-block;padding:10px 6px;margin:-10px -6px}
+.yr{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.est{color:var(--shu)}
+.locked{position:relative}
+.locked .row{filter:blur(5px);user-select:none;pointer-events:none}
+.ghost{display:inline-block;height:14px;border-radius:7px;background:var(--rule);vertical-align:middle}
+.gate{position:absolute;inset:8px 0 0;display:flex;align-items:center;justify-content:center;padding:10px}
+.gate .card{background:#fff;border-radius:20px;padding:24px;max-width:420px;box-shadow:0 18px 40px -18px rgba(27,42,107,.5);border:2px solid var(--ai)}
+.gate h3{margin:0 0 6px;font-size:21px;line-height:1.3;font-weight:900}
+.gate p{margin:0 0 16px;color:var(--mist);font-size:15px}
+.gate .choose{width:100%}
+.gate small{display:block;margin-top:10px;color:var(--mist);font-size:14px}
+h2.sec{font-size:21px;font-weight:900;margin:40px 0 4px}
+.sec-note{font-size:15px;color:var(--mist);margin:0 0 10px}
+.after{display:flex;flex-wrap:wrap;gap:12px;margin:36px 0 0}
+.ghostbtn{background:transparent;color:var(--ai);border:2px solid var(--ai);border-radius:14px;padding:13px 20px;font-weight:700;cursor:pointer;min-height:50px}
+.note{background:var(--wash);border-radius:12px;padding:12px 16px;font-size:15px;margin:18px 0 0}
+section.how{padding:56px 0 10px}
+section.how h2,section.priv h2,section.faq h2{font-size:28px;font-weight:900;letter-spacing:-.015em;margin:0 0 18px}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 10px;padding:14px 0;border-top:1px solid var(--rule)}
+ol.steps li::before{content:counter(s);font-weight:900;font-size:30px;line-height:1;color:var(--shu)}
+ol.steps b{display:block;font-size:18px}
+ol.steps span{color:var(--mist);font-size:16px}
+section.priv{padding:46px 0 10px}
+.priv p{max-width:56ch}
+section.faq{padding:46px 0 30px}
+details{border-top:1px solid var(--rule);padding:14px 0}
+details:last-of-type{border-bottom:1px solid var(--rule)}
+summary{font-weight:700;cursor:pointer;font-size:18px}
+details p{margin:8px 0 0;max-width:58ch}
+footer{padding:30px 0 60px;font-size:14px;color:var(--mist)}
+footer p{margin:4px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:760px){.hero{padding-top:58px}.basin{padding:52px 48px 56px}}
+@media (min-width:980px){
+  .wrap{max-width:1100px;padding:0 40px}
+  .hero{display:grid;grid-template-columns:1.05fr 1fr;grid-template-areas:"h basin" "l basin" ". trust";column-gap:64px;align-items:start;padding-top:80px}
+  .hero h1{grid-area:h;font-size:64px;max-width:11ch;margin-top:10px}
+  .hero .lede{grid-area:l;font-size:21px}
+  .hero .basin{grid-area:basin}
+  .hero .trust{grid-area:trust}
+  .seal{right:auto;left:calc(52% - 64px);top:86px}
+  #results,section.how,section.priv,section.faq{max-width:720px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="./" aria-label="Mottai home"><span class="drop" aria-hidden="true"></span>Mottai</a>
+    <a class="how" href="#how">How it works</a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="h1">
+      <span class="seal" aria-hidden="true">もったいない</span>
+      <h1 id="h1">Find every subscription you're still paying for.</h1>
+      <p class="lede">Drop in a bank statement from any bank. In seconds you'll see each one and what it costs you a year.</p>
+
+      <div class="basin" id="basin">
+        <span class="drip" aria-hidden="true"></span><span class="splash" aria-hidden="true"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span>
+        <input type="file" id="file" class="sr" accept=".pdf,.csv,.tsv,.txt,image/*,application/pdf,text/csv" multiple>
+        <button class="choose" id="chooseBtn" type="button">Choose a statement</button>
+        <p>or drop it here. A PDF, a CSV or a screenshot of your transactions.</p>
+        <div class="alts">
+          <button class="linkbtn" id="sampleBtn" type="button">Try a sample statement</button>
+          <button class="linkbtn" id="pasteBtn" type="button" aria-expanded="false" aria-controls="paste">Paste text instead</button>
+        </div>
+        <div class="paste" id="paste">
+          <label class="sr" for="pasteBox">Paste your transactions</label>
+          <textarea id="pasteBox" placeholder="Copy your transactions from your bank's website and paste them here"></textarea>
+          <button class="choose" id="pasteGo" type="button">Find my subscriptions</button>
+        </div>
+        <div id="statusWrap"><div class="status" id="status" role="status" aria-live="polite"></div><div class="bar"><i id="barFill"></i></div></div>
+      </div>
+      <p class="trust">No bank login and no sign-up. Your statement is read on this device and never uploaded.</p>
+    </section>
+
+    <section id="results" aria-live="polite" tabindex="-1"></section>
+
+    <section class="how" id="how">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><div><b>Save a statement</b><span>In your banking app or website, save the last two or three months as a PDF or CSV. A screenshot of your transactions works too.</span></div></li>
+        <li><div><b>Drop it into Mottai</b><span>It's read right here on your phone or computer. Nothing is sent anywhere.</span></div></li>
+        <li><div><b>Cancel what you don't use</b><span>Every subscription comes with a link to where you cancel it.</span></div></li>
+      </ol>
+    </section>
+
+    <section class="priv" id="privacy">
+      <h2>How "never uploaded" works</h2>
+      <p>Mottai is a web page that does all of its work inside your browser. Your statement is opened on your device and the sums are done on your device. Nothing from it is sent to us or to anyone else.</p>
+      <p>Your results stay on this device so you can come back to them. <button class="linkbtn" id="clearBtn" type="button">Clear my results</button></p>
+    </section>
+
+    <section class="faq" id="faq">
+      <h2>Questions</h2>
+      <details><summary>Which banks work?</summary><p>Any bank, in any country, that lets you save a statement as a PDF or CSV. Screenshots of your transactions work too. Scanned paper statements are harder to read, so take a screenshot of those instead.</p></details>
+      <details><summary>What do I get for <span data-price>A$5</span>?</summary><p>The full list, a link to cancel each subscription, and the bills and bank fees we found. You pay once. It isn't a subscription.</p></details>
+      <details><summary>How does it decide what's a subscription?</summary><p>It looks for payments to the same place, at about the same price, on a regular schedule, and it knows the names of more than 150 common services. Anything it has only seen once is marked as an estimate. If something isn't a subscription, untick it and it comes off the total.</p></details>
+      <details><summary>Can it cancel them for me?</summary><p>Not yet. Each one links to the place where you cancel it.</p></details>
+      <details id="terms"><summary>Terms and refunds</summary><p>Mottai shows what it finds in the statement you give it, and it can miss things or count something that isn't a subscription, so check before you cancel anything. If it didn't work on your statement, you can ask for a refund within 30 days. Your rights under Australian Consumer Law aren't affected.</p></details>
+    </section>
+  </main>
+
+  <footer>
+    <p>Mottai is made by Infiniminds Pty Ltd in Sydney, Australia. ABN 59 704 655 998.</p>
+    <p><a href="#privacy">Privacy</a> &nbsp; <a href="#terms">Terms and refunds</a></p>
+  </footer>
+</div>
+<script>/* Mottai engine: reads bank statements and finds repeating payments.
+   Pure functions, no network. Runs on the person's own device. */
+(function (root) {
+  'use strict';
+  const DAY = 86400000;
+
+  // ---------- known merchants ----------
+  // [pattern, name, kind, cancelUrl, splitByAmount]
+  // kind: sub | bill | fee | fxfee | skip
+  const K = [
+    [/YOUTUBE ?(PREMIUM|MUSIC|TV)|GOOGLE ?\*? ?YOUTUBE|YOUTUBEPREMIUM/, 'YouTube Premium', 'sub', 'https://www.youtube.com/paid_memberships'],
+    [/GOOGLE ?\*? ?(GSUITE|WORKSPACE)|\bGSUITE/, 'Google Workspace', 'sub'],
+    [/GOOGLE ?\*? ?ADS|ADWORDS/, null, 'skip'],
+    [/GOOGLE ?\*|GOOGLE ?(PLAY|ONE|STORAGE)/, 'Google Play', 'sub', 'https://play.google.com/store/account/subscriptions', true],
+    [/APPLE\.?COM ?\/? ?BILL|ITUNES|APPLE SERVICES|APL ?\* ?APPLE/, 'Apple (App Store, iCloud)', 'sub', 'https://apps.apple.com/account/subscriptions', true],
+    [/NETFLIX/, 'Netflix', 'sub', 'https://www.netflix.com/cancelplan'],
+    [/DISNEY ?(PLUS|\+)|DISNEYPLUS/, 'Disney+', 'sub'],
+    [/\bSTAN\.COM|\bSTAN ENTERTAINMENT|^STAN\b/, 'Stan', 'sub'],
+    [/\bBINGE\b/, 'Binge', 'sub'], [/\bKAYO\b/, 'Kayo', 'sub'], [/FOXTEL/, 'Foxtel', 'sub'],
+    [/PARAMOUNT/, 'Paramount+', 'sub'], [/\bHBO\b|HBOMAX|\bMAX\.COM/, 'Max', 'sub'], [/\bHULU\b/, 'Hulu', 'sub'],
+    [/PEACOCK/, 'Peacock', 'sub'], [/CRUNCHYROLL/, 'Crunchyroll', 'sub'], [/\bDAZN\b/, 'DAZN', 'sub'],
+    [/BRITBOX/, 'BritBox', 'sub'], [/\bMUBI\b/, 'MUBI', 'sub'], [/SHUDDER/, 'Shudder', 'sub'], [/\bESPN/, 'ESPN', 'sub'],
+    [/\bFUBO/, 'Fubo', 'sub'], [/SLING\.COM|SLING TV/, 'Sling TV', 'sub'], [/HOTSTAR|JIOCINEMA/, 'JioHotstar', 'sub'],
+    [/\bZEE5\b/, 'ZEE5', 'sub'], [/SONYLIV/, 'SonyLIV', 'sub'], [/\bNOW ?TV\b/, 'NOW', 'sub'], [/APPLE ?TV/, 'Apple TV', 'sub'],
+    [/AMAZON ?PRIME|AMZN ?PRIME|PRIME ?VIDEO|PRIMEVIDEO|AMAZON\.COM.*PRIME|PRIME MEMBER/, 'Amazon Prime', 'sub'],
+    [/AUDIBLE/, 'Audible', 'sub'], [/KINDLE ?(UNLTD|UNLIMITED)/, 'Kindle Unlimited', 'sub'],
+    [/AMAZON ?MUSIC|AMZN ?MUSIC/, 'Amazon Music', 'sub'], [/SPOTIFY/, 'Spotify', 'sub'], [/\bTIDAL\b/, 'Tidal', 'sub'],
+    [/DEEZER/, 'Deezer', 'sub'], [/PANDORA/, 'Pandora', 'sub'], [/SIRIUS ?XM/, 'SiriusXM', 'sub'], [/SOUNDCLOUD/, 'SoundCloud', 'sub'],
+    [/XBOX|GAME ?PASS/, 'Xbox Game Pass', 'sub', 'https://account.microsoft.com/services'],
+    [/MICROSOFT|\bMSFT\b|\bMS ?365|OFFICE ?365/, 'Microsoft 365', 'sub', 'https://account.microsoft.com/services'],
+    [/ADOBE/, 'Adobe', 'sub', 'https://account.adobe.com/plans'], [/DROPBOX/, 'Dropbox', 'sub'], [/\bCANVA\b/, 'Canva', 'sub'],
+    [/NOTION/, 'Notion', 'sub'], [/EVERNOTE/, 'Evernote', 'sub'], [/GRAMMARLY/, 'Grammarly', 'sub'],
+    [/1PASSWORD|AGILEBITS/, '1Password', 'sub'], [/LASTPASS/, 'LastPass', 'sub'], [/DASHLANE/, 'Dashlane', 'sub'],
+    [/NORD ?(VPN|SEC|PASS)/, 'NordVPN', 'sub'], [/EXPRESS ?VPN/, 'ExpressVPN', 'sub'], [/SURFSHARK/, 'Surfshark', 'sub'],
+    [/\bPROTON\b/, 'Proton', 'sub'], [/NORTON|GEN DIGITAL/, 'Norton', 'sub'], [/MCAFEE/, 'McAfee', 'sub'],
+    [/\bAVAST\b/, 'Avast', 'sub'], [/KASPERSKY/, 'Kaspersky', 'sub'], [/ZOOM\.US|ZOOM VIDEO/, 'Zoom', 'sub'],
+    [/\bSLACK\b/, 'Slack', 'sub'], [/LINKEDIN/, 'LinkedIn Premium', 'sub'], [/OPENAI|CHATGPT/, 'ChatGPT', 'sub'],
+    [/ANTHROPIC|CLAUDE\.AI/, 'Claude', 'sub'], [/MIDJOURNEY/, 'Midjourney', 'sub'], [/PERPLEXITY/, 'Perplexity', 'sub'],
+    [/GITHUB/, 'GitHub', 'sub'], [/SQUARESPACE/, 'Squarespace', 'sub'], [/\bWIX\.COM|\bWIX\b/, 'Wix', 'sub'],
+    [/GODADDY/, 'GoDaddy', 'sub'], [/SHOPIFY/, 'Shopify', 'sub'], [/MAILCHIMP/, 'Mailchimp', 'sub'], [/CAPCUT/, 'CapCut', 'sub'],
+    [/FIGMA/, 'Figma', 'sub'], [/AUTODESK/, 'Autodesk', 'sub'], [/\bXERO\b/, 'Xero', 'sub'], [/QUICKBOOKS/, 'QuickBooks', 'sub'],
+    [/\bMYOB\b/, 'MYOB', 'sub'], [/PLAYSTATION|\bPSN\b|SONY INTERACTIVE/, 'PlayStation Plus', 'sub'],
+    [/NINTENDO/, 'Nintendo Switch Online', 'sub'], [/EA PLAY|ELECTRONIC ARTS/, 'EA Play', 'sub'], [/UBISOFT/, 'Ubisoft+', 'sub'],
+    [/DISCORD/, 'Discord Nitro', 'sub'], [/TWITCH/, 'Twitch', 'sub'], [/PATREON/, 'Patreon', 'sub'],
+    [/NYTIMES|NEW ?YORK ?TIMES/, 'New York Times', 'sub'], [/\bWSJ\b|DOW JONES/, 'Wall Street Journal', 'sub'],
+    [/ECONOMIST/, 'The Economist', 'sub'], [/GUARDIAN/, 'The Guardian', 'sub'], [/WASHINGTON ?POST|\bWAPO\b/, 'Washington Post', 'sub'],
+    [/BLOOMBERG/, 'Bloomberg', 'sub'], [/FT\.COM|FINANCIAL TIMES/, 'Financial Times', 'sub'], [/MEDIUM\.COM|MEDIUM CORP/, 'Medium', 'sub'],
+    [/SUBSTACK/, 'Substack', 'sub'], [/\bAFR\b|FINANCIAL REVIEW/, 'AFR', 'sub'], [/NEWS ?CORP|NEWS LIMITED|THE AUSTRALIAN/, 'News Corp', 'sub'],
+    [/NINE PUBLISHING|NINE DIGITAL|\bSMH\b/, 'Nine (SMH, The Age)', 'sub'], [/SCRIBD|EVERAND/, 'Scribd', 'sub'],
+    [/ANYTIME ?FITNESS/, 'Anytime Fitness', 'sub'], [/FITNESS ?FIRST/, 'Fitness First', 'sub'], [/SNAP ?FITNESS/, 'Snap Fitness', 'sub'],
+    [/\bF45\b/, 'F45', 'sub'], [/PLANET ?FITNESS/, 'Planet Fitness', 'sub'], [/PURE ?GYM/, 'PureGym', 'sub'],
+    [/GOODLIFE/, 'Goodlife', 'sub'], [/CLASSPASS/, 'ClassPass', 'sub'], [/PELOTON/, 'Peloton', 'sub'], [/STRAVA/, 'Strava', 'sub'],
+    [/MYFITNESSPAL/, 'MyFitnessPal', 'sub'], [/HEADSPACE/, 'Headspace', 'sub'], [/CALM\.COM|\bCALM APP/, 'Calm', 'sub'],
+    [/\bNOOM\b/, 'Noom', 'sub'], [/WEIGHT ?WATCHERS|WW INTERNATIONAL/, 'WeightWatchers', 'sub'], [/\bWHOOP\b/, 'WHOOP', 'sub'],
+    [/\bOURA\b/, 'Oura', 'sub'], [/HELLO ?FRESH/, 'HelloFresh', 'sub'], [/MARLEY ?SPOON/, 'Marley Spoon', 'sub'],
+    [/DINNERLY/, 'Dinnerly', 'sub'], [/FACTOR ?75|\bFACTOR MEALS/, 'Factor', 'sub'], [/YOUFOODZ/, 'Youfoodz', 'sub'],
+    [/UBER ?ONE/, 'Uber One', 'sub'], [/DASHPASS/, 'DashPass', 'sub'], [/DELIVEROO ?PLUS/, 'Deliveroo Plus', 'sub'],
+    [/TINDER/, 'Tinder', 'sub'], [/BUMBLE/, 'Bumble', 'sub'], [/\bHINGE\b/, 'Hinge', 'sub'], [/MATCH\.COM|MATCH GROUP/, 'Match', 'sub'],
+    [/GRINDR/, 'Grindr', 'sub'], [/EHARMONY/, 'eHarmony', 'sub'], [/DUOLINGO/, 'Duolingo', 'sub'], [/BABBEL/, 'Babbel', 'sub'],
+    [/MASTERCLASS/, 'MasterClass', 'sub'], [/SKILLSHARE/, 'Skillshare', 'sub'], [/COURSERA/, 'Coursera', 'sub'],
+    [/BRILLIANT\.ORG/, 'Brilliant', 'sub'], [/BLINKIST/, 'Blinkist', 'sub'], [/\bCHEGG\b/, 'Chegg', 'sub'], [/QUIZLET/, 'Quizlet', 'sub'],
+    // bills worth checking
+    [/TELSTRA/, 'Telstra', 'bill'], [/\bOPTUS\b/, 'Optus', 'bill'], [/VODAFONE/, 'Vodafone', 'bill'], [/\bTPG\b/, 'TPG', 'bill'],
+    [/AUSSIE ?BROADBAND/, 'Aussie Broadband', 'bill'], [/\bBELONG\b/, 'Belong', 'bill'], [/AMAYSIM/, 'amaysim', 'bill'],
+    [/BOOST MOBILE/, 'Boost Mobile', 'bill'], [/VERIZON/, 'Verizon', 'bill'], [/AT&T|\bATT\*? ?BILL/, 'AT&T', 'bill'],
+    [/T-?MOBILE/, 'T-Mobile', 'bill'], [/COMCAST|XFINITY/, 'Xfinity', 'bill'], [/SPECTRUM/, 'Spectrum', 'bill'],
+    [/VIRGIN MEDIA/, 'Virgin Media', 'bill'], [/\bAIRTEL\b/, 'Airtel', 'bill'], [/\bJIO\b/, 'Jio', 'bill'],
+    [/ORIGIN ENERGY/, 'Origin Energy', 'bill'], [/\bAGL\b/, 'AGL', 'bill'], [/ENERGY ?AUSTRALIA/, 'EnergyAustralia', 'bill'],
+    [/RED ENERGY/, 'Red Energy', 'bill'], [/ALINTA/, 'Alinta Energy', 'bill'], [/OCTOPUS ENERGY/, 'Octopus Energy', 'bill'],
+    [/BRITISH GAS/, 'British Gas', 'bill'], [/\bBUPA\b/, 'Bupa', 'bill'], [/MEDIBANK/, 'Medibank', 'bill'], [/\bHCF\b/, 'HCF', 'bill'],
+    [/\bNIB\b/, 'nib', 'bill'], [/\bAHM\b/, 'ahm', 'bill'], [/\bAAMI\b/, 'AAMI', 'bill'], [/\bNRMA\b/, 'NRMA', 'bill'],
+    [/BUDGET DIRECT/, 'Budget Direct', 'bill'], [/\bYOUI\b/, 'Youi', 'bill'], [/ALLIANZ/, 'Allianz', 'bill'], [/GEICO/, 'GEICO', 'bill'],
+    [/PROGRESSIVE INS/, 'Progressive', 'bill'], [/STATE FARM/, 'State Farm', 'bill'], [/\bAVIVA\b/, 'Aviva', 'bill'],
+    // fees
+    [/(INTERNATIONAL|FOREIGN|O\/?S|OVERSEAS|INTL) (TRANSACTION|TXN|TRANS|CURRENCY)? ?(CONVERSION )?FEE/, 'Foreign transaction fees', 'fxfee'],
+    [/ACCOUNT (KEEPING|SERVICE|MAINTENANCE) FEE|MONTHLY (ACCOUNT |SERVICE |MAINTENANCE )?FEE|ACCOUNT FEE|SERVICE CHARGE|PLAN FEE|CARD FEE|ANNUAL FEE/, 'Bank fees', 'fee'],
+  ].map(([re, name, kind, cancel, split]) => ({ re, name, kind, cancel: cancel || null, split: !!split }));
+
+  const EXCLUDE = /SALARY|\bWAGES?\b|PAYROLL|PAY ?SLIP|TRANSFER|\bTFR\b|XFER|OSKO|PAYID|FAST PAYMENT|\bATM\b|CASH ?OUT|WITHDRAWAL|INTEREST|REFUND|REVERSAL|DEPOSIT|\bLOAN\b|MORTGAGE|\bRENT\b|RENTAL|STRATA|COUNCIL|\bATO\b|TAX OFFICE|\bIRS\b|HMRC|CREDIT CARD|CARD PAYMENT|PAYMENT (RECEIVED|THANK)|THANK YOU|AUTOPAY|DIRECT CREDIT|CHILD ?CARE|SCHOOL|WOOLWORTHS|WOOLIES|\bCOLES\b|\bALDI\b|\bIGA\b|TESCO|SAINSBURY|\bASDA\b|WALMART|\bTARGET\b|COSTCO|KMART|BUNNINGS|7-?ELEVEN|\bSHELL\b|\bBP\b|CALTEX|AMPOL|\bUBER\b|DOORDASH|MENULOG|DELIVEROO|MCDONALD|\bKFC\b|STARBUCKS|\bOPAL\b|MYKI|TRANSPORT|PARKING|\bTOLL|LINKT|PHARMACY|CHEMIST|DOCTOR|MEDICAL|DENTAL|HOSPITAL|\bBPAY\b|ZELLE|VENMO|CASH ?APP|SQUARE CASH|LANDLORD|REAL ESTATE|PROPERTY MANAG|WESTERN UNION|REMITLY|\bWISE\b|E-?TRANSFER|INTERAC|STANDING ORDER|SAVINGS|INVEST|SUPERANNUATION|CHILD SUPPORT|\bTO [A-Z]+ [A-Z]+$/;
+  const SUBWORD = /SUBSCRIPTION|SUBSCR|MEMBERSHIP|\bMEMBER\b|MONTHLY|PREMIUM|RENEWAL|RECURRING|AUTO ?RENEW/;
+  const STOP = new Set(('VISA DEBIT CREDIT CARD PURCHASE PURCHASES POS EFTPOS PAYMENT PAYMENTS ONLINE DIRECT DD RECURRING ' +
+    'INTERNATIONAL INTL AUS AU AUD NSW VIC QLD WA SA TAS ACT NT US USA GB UK GBR NZ CA EU THE OF AND LTD PTY INC LLC CO CORP ' +
+    'COM NET ORG TRANSACTION TXN REF VALUE DATE MASTERCARD MC AMEX CONTACTLESS TAP WITH SYDNEY MELBOURNE BRISBANE PERTH ' +
+    'ADELAIDE LONDON NEW YORK DUBLIN SINGAPORE').split(' '));
+
+  function clean(desc) {
+    let s = ' ' + String(desc || '').toUpperCase() + ' ';
+    s = s.replace(/HTTPS?:\/\//g, ' ').replace(/WWW\./g, ' ');
+    s = s.replace(/\b(SQ|SQU|TST|SP|PP|PAYPAL|SUMUP|ZLR|IZ|DNH|FS|LS|SMP|CKO|PADDLE|STRIPE)\s?\*\s?/g, ' ');
+    s = s.replace(/X{2,}\d{2,4}|\*{2,}\d{2,4}|\b\d{5,}\b/g, ' ');
+    s = s.replace(/\b\d{1,2}[\/.-]\d{1,2}([\/.-]\d{2,4})?\b/g, ' ').replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g, ' ');
+    return s.replace(/[^A-Z0-9&+.\/'* -]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  const titleCase = s => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+
+  function classify(desc) {
+    const c = clean(desc);
+    if (!c) return null;
+    for (const k of K) if (k.re.test(c)) {
+      if (k.kind === 'skip') return null;
+      return { key: k.name, name: k.name, kind: k.kind, cancel: k.cancel, split: k.split, known: true };
+    }
+    if (EXCLUDE.test(c)) return null;
+    const words = c.split(/[\s\/.*]+/).filter(w => w.length > 1 && !STOP.has(w) && !/\d/.test(w));
+    if (!words.length) return null;
+    const key = words.slice(0, 2).join(' ');
+    return { key, name: titleCase(words.slice(0, 3).join(' ')), kind: SUBWORD.test(c) ? 'sub' : 'other', cancel: null, split: false, known: false };
+  }
+
+  // ---------- numbers ----------
+  const CUR_RE = /^(?:[A-Z]{1,3})?[$£€¥₹₩₱฿₫]|^(?:AUD|USD|GBP|EUR|NZD|CAD|JPY|INR|SGD|HKD|ZAR|CHF)\s?/i;
+  function parseAmount(raw) {
+    if (raw == null) return null;
+    let s = String(raw).trim().replace(/[\u2212\u2013\u2014]/g, '-');
+    if (!s) return null;
+    let neg = false, cr = false, sym = false, sep = false;
+    if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1).trim(); }
+    if (/\bCR$/i.test(s)) { cr = true; s = s.replace(/\s*CR$/i, ''); }
+    if (/\bDR$/i.test(s)) { neg = true; s = s.replace(/\s*DR$/i, ''); }
+    if (/-$/.test(s)) { neg = true; s = s.slice(0, -1).trim(); }
+    if (/^-/.test(s)) { neg = true; s = s.slice(1).trim(); }
+    if (/^\+/.test(s)) s = s.slice(1).trim();
+    if (CUR_RE.test(s)) { sym = true; s = s.replace(CUR_RE, '').trim(); }
+    if (/^-/.test(s)) { neg = true; s = s.slice(1).trim(); }
+    s = s.replace(/\s?(AUD|USD|GBP|EUR|NZD|CAD|[$£€¥₹])$/i, m => { sym = true; return ''; });
+    s = s.replace(/[\s'’]/g, '');
+    if (!/^\d[\d.,]*$/.test(s)) return null;
+    const ld = s.lastIndexOf('.'), lc = s.lastIndexOf(',');
+    let dec = null;
+    if (ld > -1 && lc > -1) dec = ld > lc ? '.' : ',';
+    else if (lc > -1) dec = /,\d{1,2}$/.test(s) ? ',' : null;
+    else if (ld > -1) dec = /^\d{1,3}(\.\d{3})+$/.test(s) ? null : '.';
+    if (/[.,]\d{3}(?![\d])/.test(s) && dec !== null ? s.indexOf(dec === '.' ? ',' : '.') > -1 : /^\d{1,3}([.,]\d{3})+$/.test(s)) sep = true;
+    let n;
+    if (dec === ',') n = parseFloat(s.replace(/\./g, '').replace(',', '.'));
+    else if (dec === '.') n = parseFloat(s.replace(/,/g, ''));
+    else n = parseFloat(s.replace(/[.,]/g, ''));
+    if (!isFinite(n)) return null;
+    return { value: neg ? -n : n, neg, cr, sym, dec: dec !== null, sep };
+  }
+  const looksLikeMoney = a => a && (a.dec || a.sym || a.sep);
+
+  // ---------- dates ----------
+  const MON = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+  const mk = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= 31) ? { y, m, d } : null;
+  const yr = y => (y == null || y === '') ? null : (String(y).length <= 2 ? 2000 + +y : +y);
+  function parseDate(str, order) {
+    const s = String(str || '').trim().toUpperCase();
+    let m;
+    if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return mk(+m[1], +m[2], +m[3]);
+    if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?!\d)/))) {
+      return order === 'MDY' ? mk(yr(m[3]), +m[1], +m[2]) : mk(yr(m[3]), +m[2], +m[1]);
+    }
+    if ((m = s.match(/^(\d{1,2})(?:ST|ND|RD|TH)?[ -]?([A-Z]{3})[A-Z]*\.?(?:[ ,-]+(\d{4}|\d{2})(?![\d.,]))?/)) && MON[m[2]])
+      return mk(yr(m[3]), MON[m[2]], +m[1]);
+    if ((m = s.match(/^([A-Z]{3})[A-Z]*\.?[ -]?(\d{1,2})(?:ST|ND|RD|TH)?(?:,?[ -](\d{4})(?![\d.,]))?/)) && MON[m[1]])
+      return mk(yr(m[3]), MON[m[1]], +m[2]);
+    if ((m = s.match(/^(\d{1,2})[\/.](\d{1,2})(?![\d\/.])/)))
+      return order === 'MDY' ? mk(null, +m[1], +m[2]) : mk(null, +m[2], +m[1]);
+    return null;
+  }
+  function guessOrder(strs, fallback) {
+    let dmy = 0, mdy = 0;
+    for (const s of strs) {
+      const m = String(s).trim().match(/^(\d{1,2})[-\/.](\d{1,2})(?:[-\/.](?:\d{4}|\d{2}))?$/);
+      if (!m) continue;
+      if (+m[1] > 12) dmy++;
+      if (+m[2] > 12) mdy++;
+    }
+    return dmy > mdy ? 'DMY' : mdy > dmy ? 'MDY' : (fallback || 'DMY');
+  }
+  // fills missing years: latest occurrence not after `today`, relative to the statement's own year if it states one
+  function toTime(p, ctxYear, today) {
+    if (!p) return null;
+    if (p.y) return Date.UTC(p.y, p.m - 1, p.d);
+    const end = ctxYear ? Date.UTC(ctxYear, 11, 31) : today;
+    const base = ctxYear || new Date(today).getUTCFullYear();
+    for (const y of [base, base - 1]) { const t = Date.UTC(y, p.m - 1, p.d); if (t <= end + 2 * DAY) return t; }
+    return Date.UTC(base - 1, p.m - 1, p.d);
+  }
+
+  // ---------- CSV ----------
+  function csvRows(text) {
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim()).slice(0, 30);
+    let delim = ',', best = -1;
+    for (const d of [',', ';', '\t', '|']) {
+      const counts = lines.map(l => { let q = false, n = 0; for (const ch of l) { if (ch === '"') q = !q; else if (ch === d && !q) n++; } return n; });
+      const freq = {}; counts.forEach(c => { if (c > 0) freq[c] = (freq[c] || 0) + 1; });
+      const top = Math.max(0, ...Object.values(freq));
+      const modal = +(Object.keys(freq).find(k => freq[k] === top) || 0);
+      const score = top + modal / 100;
+      if (score > best) { best = score; delim = d; }
+    }
+    const rows = []; let row = [], cell = '', q = false;
+    const t = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === delim) { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c));
+  }
+
+  function parseCSV(text, opts = {}) {
+    const rows = csvRows(text);
+    if (rows.length < 2) return [];
+    const dateish = c => /\d/.test(c) && !!parseDate(c, 'DMY') || !!parseDate(c, 'MDY');
+    const intAmt = c => /^[-+(]?[$£€]?\d{1,6}\)?$/.test(String(c).trim());
+    let first = rows.findIndex(r => r.some(dateish) && r.some(c => { const a = parseAmount(c); return a && (a.dec || a.sep || intAmt(c)); }));
+    if (first < 0) return [];
+    const head = first > 0 ? rows[first - 1].map(h => h.toLowerCase()) : null;
+    const data = rows.slice(first).filter(r => r.some(dateish));
+    const width = Math.max(...data.map(r => r.length));
+    const order = guessOrder(data.flatMap(r => r), opts.order);
+    const col = j => data.map(r => r[j] == null ? '' : r[j]);
+    const stats = [];
+    for (let j = 0; j < width; j++) {
+      const v = col(j), ne = v.filter(x => x !== '');
+      const dates = ne.filter(x => parseDate(x, order)).length;
+      const amts = ne.filter(x => { const a = parseAmount(x); return a && (a.dec || a.sep || a.sym || intAmt(x)); }).length;
+      const len = ne.reduce((s, x) => s + x.length, 0) / (ne.length || 1);
+      const alpha = ne.filter(x => /[A-Za-z]{3,}/.test(x)).length;
+      stats.push({ j, fill: ne.length / data.length, date: dates / (ne.length || 1), amt: amts / (ne.length || 1), len, alpha: alpha / (ne.length || 1), h: head ? head[j] || '' : '' });
+    }
+    const dateCol = stats.filter(s => s.date > 0.8 && s.fill > 0.8).sort((a, b) => a.j - b.j)[0];
+    if (!dateCol) return [];
+    const hv = re => stats.find(s => s.j !== dateCol.j && re.test(s.h));
+    const hn = re => stats.find(s => s.j !== dateCol.j && re.test(s.h) && s.amt > 0.5);
+    let debit = head && hn(/debit|withdraw|money out|paid out|outgoing|^out$|spent|charge|ausgang|retrait/);
+    let credit = head && hn(/credit|deposit|money in|paid in|incoming|^in$|eingang/);
+    let amount = head && hv(/amount|value|^amt|betrag|montant|importe|bedrag|sum/);
+    const balance = head && hv(/balance|saldo|solde/);
+    if (debit && amount && (amount.j === debit.j || (credit && amount.j === credit.j) || debit)) amount = null;
+    const typeCol = stats.find(s => s.j !== dateCol.j && (/type|dr\/cr|cr\/dr|indicator|debit\/credit/.test(s.h) || (s.fill > 0.8 && col(s.j).every(x => !x || /^(DR|CR|DEBIT|CREDIT|D|C)$/i.test(x)))));
+    const numeric = stats.filter(s => s.j !== dateCol.j && s.amt > 0.9 && s.fill > 0.2 && (!balance || s.j !== balance.j) && (!typeCol || s.j !== typeCol.j));
+    if (!amount && !debit) {
+      if (numeric.length === 1) amount = numeric[0];
+      else if (numeric.length >= 2) {
+        const [a, b] = numeric;
+        if (a.fill + b.fill <= 1.1) { debit = a; credit = b; }
+        else {
+          const med = s => { const v = col(s.j).map(x => Math.abs((parseAmount(x) || {}).value || 0)).sort((x, y) => x - y); return v[v.length >> 1]; };
+          amount = med(a) <= med(b) ? a : b;
+        }
+      }
+    }
+    const textCols = stats.filter(s => s.j !== dateCol.j && s.alpha > 0.3 && !numeric.includes(s));
+    let desc = textCols.filter(s => /desc|narrat|payee|merchant|memo|particular|transaction|beschreib|libell|concept|omschr|verwendung/.test(s.h)).sort((a, b) => b.len - a.len)[0]
+      || textCols.filter(s => /detail|name|reference/.test(s.h)).sort((a, b) => b.len - a.len)[0];
+    if (!desc) desc = textCols.sort((a, b) => b.len - a.len)[0];
+    if (!desc || (!amount && !debit)) return [];
+    const out = [];
+    const signed = amount ? data.map(r => parseAmount(r[amount.j])).filter(Boolean) : [];
+    const negShare = signed.length ? signed.filter(a => a.value < 0).length / signed.length : 0;
+    const today = opts.today || Date.now();
+    for (const r of data) {
+      const p = parseDate(r[dateCol.j], order); if (!p) continue;
+      const t = toTime(p, null, today);
+      let text = r[desc.j] || ''; if (!/[A-Za-z]/.test(text)) text = r.filter((c, j) => j !== dateCol.j && /[A-Za-z]{3,}/.test(c)).join(' ');
+      let value = null, credit_ = false;
+      if (amount) {
+        const a = parseAmount(r[amount.j]); if (!a) continue;
+        const ty = typeCol ? String(r[typeCol.j] || '').toUpperCase() : '';
+        if (/^(CR|CREDIT|C)$/.test(ty)) credit_ = true;
+        else if (/^(DR|DEBIT|D)$/.test(ty)) credit_ = false;
+        else if (a.cr) credit_ = true;
+        else if (negShare > 0.15) credit_ = a.value > 0;
+        value = Math.abs(a.value);
+      } else {
+        const d = parseAmount(r[debit.j]), c = credit ? parseAmount(r[credit.j]) : null;
+        if (d && Math.abs(d.value) > 0) value = Math.abs(d.value);
+        else if (c && Math.abs(c.value) > 0) { value = Math.abs(c.value); credit_ = true; }
+        else continue;
+      }
+      out.push({ t, desc: text, amount: value, credit: credit_ });
+    }
+    return out;
+  }
+
+  // ---------- text lines (PDF, screenshots, pasted text) ----------
+  const DATE_START = /^\s*(\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}|\d{1,2}[-\/.]\d{1,2}(?:[-\/.](?:\d{4}|\d{2})(?![\d.,]))?|\d{1,2}(?:st|nd|rd|th)?[ -]?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:[ ,-]+(?:\d{4}|\d{2})(?![\d.,]))?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[ -]?\d{1,2}(?:st|nd|rd|th)?(?:,?[ -]\d{4}(?![\d.,]))?)(?=\s|$)/i;
+  function parseLines(lines, opts = {}) {
+    const today = opts.today || Date.now();
+    const all = lines.join('\n');
+    const years = (all.match(/\b20\d{2}\b/g) || []).map(Number).filter(y => y <= new Date(today).getUTCFullYear() + 1);
+    const ctxYear = years.length ? years.sort((a, b) => years.filter(v => v === b).length - years.filter(v => v === a).length)[0] : null;
+    const starts = lines.map(l => (l.match(DATE_START) || [])[1]).filter(Boolean);
+    const order = guessOrder(starts, opts.order);
+    const rows = [];
+    let hdr = null;
+    for (const raw of lines) {
+      let line = raw.replace(/\s+/g, ' ').trim().replace(/(^|\s)(-?)S(\d)/g, '$1$2$$$3');
+      if (/^(today|yesterday)\b\W*$/i.test(line)) { const d0 = new Date(today); const base = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate()); hdr = { t: /^today/i.test(line) ? base : base - DAY }; continue; }
+      line = line.replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s+/i, '');
+      const m = line.match(DATE_START);
+      let p = null, rest;
+      if (m) {
+        p = parseDate(m[1], order); if (!p) continue;
+        rest = line.slice(m[0].length).trim();
+        if (!rest) { hdr = { p }; continue; }
+      } else if (hdr) { rest = line; }
+      else continue;
+      const m2 = rest.match(DATE_START); if (m2 && parseDate(m2[1], order)) rest = rest.slice(m2[0].length).trim();
+      const toks = rest.split(' ');
+      const amts = []; let marker = null;
+      while (toks.length) {
+        const tk = toks[toks.length - 1];
+        if (/^(CR|DR)$/i.test(tk)) { marker = tk.toUpperCase(); toks.pop(); continue; }
+        if (/^([$£€¥₹]|AUD|USD|GBP|EUR)$/i.test(tk)) { toks.pop(); continue; }
+        const a = parseAmount(tk);
+        if (!looksLikeMoney(a)) break;
+        if (marker === 'CR') a.cr = true; if (marker === 'DR') a.neg = true;
+        marker = null; amts.unshift(a); toks.pop();
+      }
+      if (!amts.length) continue;
+      const desc = toks.join(' ').trim();
+      if (!/[A-Za-z]{2,}/.test(desc)) continue;
+      if (p) rows.push({ p, desc, a: amts[0], n: amts.length });
+      else rows.push({ p: hdr.p || null, t: hdr.t || null, desc, a: amts[0], n: amts.length });
+    }
+    const negShare = rows.length ? rows.filter(r => r.a.value < 0).length / rows.length : 0;
+    return rows.map(r => ({
+      t: r.t || toTime(r.p, ctxYear, today), desc: r.desc, amount: Math.abs(r.a.value),
+      credit: r.a.cr || (negShare > 0.15 && r.a.value > 0) || /\b(CREDIT|DEPOSIT|SALARY|REFUND)\b/i.test(r.desc) && !r.a.neg,
+    }));
+  }
+
+  // ---------- currency ----------
+  function detectCurrency(text, fallback) {
+    const counts = {}, add = (k, n) => { if (n) counts[k] = (counts[k] || 0) + n; };
+    const c = (re) => (text.match(re) || []).length;
+    add('A$', c(/A\$|AU\$|\bAUD\b/g)); add('US$', c(/US\$|\bUSD\b/g)); add('NZ$', c(/NZ\$|\bNZD\b/g)); add('C$', c(/C\$|\bCAD\b/g));
+    add('£', c(/£|\bGBP\b/g)); add('€', c(/€|\bEUR\b/g)); add('¥', c(/¥|\bJPY\b/g)); add('₹', c(/₹|\bINR\b|\bRS\.?\s?\d/gi));
+    add('$', c(/(?<![A-Z])\$/g) - (counts['A$'] || 0) - (counts['US$'] || 0) - (counts['NZ$'] || 0) - (counts['C$'] || 0));
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    return top && top[1] > 0 ? top[0] : (fallback || '$');
+  }
+
+  // ---------- finding repeats ----------
+  const CAD = [
+    { id: 'week', label: 'every week', per: 52, lo: 5, hi: 9 },
+    { id: 'fortnight', label: 'every 2 weeks', per: 26, lo: 12, hi: 16 },
+    { id: 'month', label: 'every month', per: 12, lo: 26, hi: 35, lo2: 52, hi2: 70 },
+    { id: 'quarter', label: 'every 3 months', per: 4, lo: 80, hi: 100 },
+    { id: 'year', label: 'every year', per: 1, lo: 350, hi: 380 },
+  ];
+  const median = v => { const s = [...v].sort((a, b) => a - b); const h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+  function cadenceOf(times) {
+    const iv = [];
+    for (let i = 1; i < times.length; i++) { const d = (times[i] - times[i - 1]) / DAY; if (d >= 1) iv.push(d); }
+    if (!iv.length) return null;
+    let best = null;
+    for (const c of CAD) {
+      const hits = iv.filter(d => (d >= c.lo && d <= c.hi) || (c.lo2 && d >= c.lo2 && d <= c.hi2)).length;
+      if (hits / iv.length >= 0.6 && (!best || hits > best.hits)) best = Object.assign({ hits }, c);
+    }
+    return best;
+  }
+
+  function analyse(txns) {
+    const res = { subs: [], bills: [], fees: [], count: txns.length, spanDays: 0 };
+    if (!txns.length) return res;
+    const times = txns.map(t => t.t).filter(Boolean).sort((a, b) => a - b);
+    const spanDays = Math.max(1, (times[times.length - 1] - times[0]) / DAY);
+    res.spanDays = Math.round(spanDays);
+    res.from = times[0]; res.to = times[times.length - 1];
+    const groups = new Map();
+    for (const t of txns) {
+      if (t.credit || !(t.amount > 0.009) || !t.t) continue;
+      const info = classify(t.desc); if (!info) continue;
+      const key = info.key + (info.split ? '|' + Math.round(t.amount * 100) : '');
+      if (!groups.has(key)) groups.set(key, { info, items: [] });
+      groups.get(key).items.push(t);
+    }
+    const outTotal = txns.filter(t => !t.credit && t.amount > 0).reduce((a, t) => a + t.amount, 0);
+    const monthlyOut = outTotal / Math.max(spanDays / 30.44, 1);
+    let id = 0;
+    for (const [key, g] of groups) {
+      const items = g.items.sort((a, b) => a.t - b.t), info = g.info;
+      const amts = items.map(x => x.amount), med = median(amts), last = items[items.length - 1];
+      const stable = amts.filter(a => Math.abs(a - med) <= Math.max(0.25 * med, 1)).length / amts.length >= 0.6;
+      if (info.kind === 'fxfee') {
+        const total = amts.reduce((s, a) => s + a, 0);
+        res.fees.push({ id: 'i' + id++, name: info.name, kind: 'fxfee', amount: total, every: `${items.length} times in ${res.spanDays} days`, yearly: total * 365 / Math.max(spanDays, 28), count: items.length, last: last.t, est: spanDays < 300, cancel: null, desc: last.desc });
+        continue;
+      }
+      const cad = items.length >= 2 ? cadenceOf(items.map(x => x.t)) : null;
+      let every = null, per = null, est = false;
+      if (cad && stable) { every = cad.label; per = cad.per; }
+      else if (info.known || info.kind === 'sub' || info.kind === 'fee') {
+        if (items.length >= 2 && stable) { const c = cadenceOf(items.map(x => x.t)); if (c) { every = c.label; per = c.per; } else { every = 'every month'; per = 12; est = true; } }
+        else if (items.length === 1 && (info.known || info.kind === 'sub')) {
+          if (spanDays < 45) { every = 'every month'; per = 12; } else { every = 'every year'; per = 1; }
+          est = true;
+        } else continue;
+      } else continue;
+      if (!info.known && info.kind === 'other' && (per >= 26) && amts.some(a => Math.abs(a - med) > 0.1 * med)) continue;
+      const amount = Math.abs(last.amount - med) <= 0.4 * med ? last.amount : med;
+      if (!info.known && amount * per / 12 > 0.25 * monthlyOut) continue;
+      const first = items[0].amount;
+      const rise = items.length >= 2 && amount > first * 1.03 && amount - first >= 0.5 ? { from: first, to: amount } : null;
+      const item = { id: 'i' + id++, name: info.name, kind: info.kind, amount, every, per, yearly: amount * per, count: items.length, last: last.t, est, rise, cancel: info.cancel, known: info.known, desc: last.desc };
+      if (info.kind === 'bill') res.bills.push(item);
+      else if (info.kind === 'fee') res.fees.push(item);
+      else res.subs.push(item);
+    }
+    const byYear = (a, b) => b.yearly - a.yearly;
+    res.subs.sort(byYear); res.bills.sort(byYear); res.fees.sort(byYear);
+    return res;
+  }
+
+
+  // PDF text items -> lines (PDF y grows upwards)
+  function itemsToLines(items) {
+    const rows = [];
+    for (const it of items) {
+      if (!it.str || !it.str.trim()) continue;
+      let r = rows.find(r => Math.abs(r.y - it.y) < 3);
+      if (!r) { r = { y: it.y, parts: [] }; rows.push(r); }
+      r.parts.push(it);
+    }
+    rows.sort((a, b) => b.y - a.y);
+    return rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.str.trim()).join(' '));
+  }
+
+  function cancelLink(item) {
+    return item.cancel || ('https://www.google.com/search?q=' + encodeURIComponent('how to cancel ' + item.name + ' subscription'));
+  }
+
+  const api = { clean, classify, parseAmount, parseDate, guessOrder, csvRows, parseCSV, parseLines, analyse, detectCurrency, cadenceOf, cancelLink, itemsToLines, KNOWN: K };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MottaiEngine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>window.MOTTAI_CFG={"payUrl": "https://buy.stripe.com/14AaEZalQahk4Ng9RWd3i00", "price": "A$5", "pdfjs": "./pdf.min.js", "pdfWorker": "./pdf.worker.min.js", "sw": true, "siteUrl": "https://infiniminds-au.github.io/mottai"};</script>
+<script>(function () {
+  'use strict';
+  const CFG = window.MOTTAI_CFG || {};
+  const PAY_URL = CFG.payUrl || '';
+  const PRICE = CFG.price || 'A$5';
+  const PDFJS = CFG.pdfjs || 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const PDF_WORKER = CFG.pdfWorker || 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const TESS = CFG.tesseract || 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  const FREE_ROWS = 3;
+  const E = window.MottaiEngine;
+  const LOCALE = navigator.language || 'en-AU';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { } },
+  };
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let txns = [], rawText = '', state = null;
+  document.querySelectorAll('[data-price]').forEach(n => { n.textContent = PRICE; });
+
+  // ---------- helpers ----------
+  function defaultCur() {
+    const r = (LOCALE.split('-')[1] || '').toUpperCase();
+    if (r === 'GB') return '£';
+    if (r === 'IN') return '₹';
+    if (r === 'JP') return '¥';
+    if (['DE', 'FR', 'ES', 'IT', 'NL', 'IE', 'AT', 'BE', 'PT', 'FI', 'GR'].includes(r) || /^(de|fr|es|it|nl|pt|fi|el)\b/.test(LOCALE)) return '€';
+    return '$';
+  }
+  function money(n, cur, round) {
+    const r = cur === '¥' || (round && Math.abs(n) >= 100);
+    return cur + n.toLocaleString(LOCALE, { minimumFractionDigits: r ? 0 : 2, maximumFractionDigits: r ? 0 : 2 });
+  }
+  const day = t => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  function status(msg, pct, err) {
+    const el = $('status'); el.textContent = msg || ''; el.classList.toggle('err', !!err);
+    $('basin').classList.toggle('busy', pct != null);
+    if (pct != null) $('barFill').style.width = Math.round(pct * 100) + '%';
+  }
+  const loaded = {};
+  function loadScript(src) {
+    return loaded[src] || (loaded[src] = new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete loaded[src]; no(new Error('load')); };
+      document.head.appendChild(s);
+    }));
+  }
+  function ripple(x, y) {
+    if (reduced) return;
+    const b = $('basin'), r = b.getBoundingClientRect();
+    const px = x != null ? x - r.left : r.width / 2, py = y != null ? y - r.top : r.height / 2;
+    b.querySelectorAll('.ring').forEach(el => {
+      el.style.left = px + 'px'; el.style.top = py + 'px'; el.style.width = el.style.height = Math.max(r.width, r.height) * 0.5 + 'px';
+      el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+    });
+  }
+
+  // ---------- reading ----------
+  async function readFile(f, i, n) {
+    const lower = (f.name || '').toLowerCase(), of = n > 1 ? ` (${i + 1} of ${n})` : '';
+    if (f.type === 'application/pdf' || lower.endsWith('.pdf')) {
+      status('Opening the PDF' + of + '…', 0.04);
+      await loadScript(PDFJS);
+      const lib = window['pdfjs-dist/build/pdf'];
+      lib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
+      const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
+      let lines = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        status(`Reading page ${p} of ${doc.numPages}${of}…`, p / doc.numPages);
+        const tc = await (await doc.getPage(p)).getTextContent();
+        lines = lines.concat(E.itemsToLines(tc.items.map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5] }))));
+      }
+      const text = lines.join('\n');
+      if (text.replace(/\s/g, '').length < 40) throw new Error('scan');
+      rawText += text + '\n';
+      return E.parseLines(lines);
+    }
+    if ((f.type || '').startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/.test(lower)) {
+      status('Getting ready to read the screenshot' + of + '…', 0.02);
+      await loadScript(TESS);
+      const worker = await window.Tesseract.createWorker('eng', 1, {
+        logger: m => { if (m.status === 'recognizing text') status(`Reading the screenshot${of}… ${Math.round(m.progress * 100)}%`, m.progress); },
+      });
+      const { data } = await worker.recognize(f);
+      await worker.terminate();
+      rawText += data.text + '\n';
+      return E.parseLines(data.text.split('\n'));
+    }
+    const text = await f.text();
+    rawText += text + '\n';
+    const csv = E.parseCSV(text);
+    return csv.length ? csv : E.parseLines(text.split(/\r?\n/));
+  }
+  function dedupe(list) {
+    const seen = new Set();
+    return list.filter(t => { const k = t.t + '|' + t.amount + '|' + t.desc; if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  async function handleFiles(files, append) {
+    files = [...files];
+    if (!files.length) return;
+    if (!append) { txns = []; rawText = ''; }
+    try {
+      for (let i = 0; i < files.length; i++) txns = txns.concat(await readFile(files[i], i, files.length));
+    } catch (e) {
+      status(e.message === 'scan'
+        ? "This PDF is a scanned picture, so there's no text in it to read. Take a screenshot of the statement and drop that in instead."
+        : e.message === 'load'
+          ? "Couldn't load the reader. Check your internet connection and try again."
+          : "Couldn't read that file. A CSV from your bank's website works best, or try a screenshot.", null, true);
+      return;
+    }
+    run(false);
+  }
+  function run(sample) {
+    txns = dedupe(txns);
+    if (!txns.length) {
+      status("No transactions found in that. If it's a scanned PDF, take a screenshot of it instead. A CSV from your bank's website works best.", null, true);
+      return;
+    }
+    status(`Checking ${txns.length} transactions…`, 0.97);
+    const res = E.analyse(txns);
+    state = { res, cur: E.detectCurrency(rawText, defaultCur()), off: [], sample: !!sample, unlocked: false, n: txns.length };
+    save();
+    status('');
+    render(true);
+  }
+  const isPaid = () => !!store.get('mottai:paid');
+  function save() { if (state) store.set('mottai:v1', { res: state.res, cur: state.cur, off: state.off, sample: state.sample, n: state.n }); }
+
+  // ---------- results ----------
+  function totals() {
+    const on = state.res.subs.filter(i => !state.off.includes(i.id));
+    return { on, total: on.reduce((s, i) => s + i.yearly, 0) };
+  }
+  function row(i, withCancel) {
+    const off = state.off.includes(i.id), cur = state.cur;
+    const every = i.kind === 'fxfee' ? `${money(i.amount, cur)} across ${i.every}` : `${money(i.amount, cur)} ${i.every}`;
+    return `<li class="row${off ? ' off' : ''}" data-id="${i.id}">
+      <button class="tick" type="button" aria-pressed="${!off}" aria-label="Count ${esc(i.name)} in the total"></button>
+      <div class="nm">${esc(i.name)}</div>
+      <div class="yr">${i.est ? 'about ' : ''}${money(i.yearly, cur, true)} <span class="sr">a year</span></div>
+      <div class="meta"><span>${every}${i.est ? ' <span class="est">(estimate)</span>' : ''}</span>${i.rise ? `<span class="est">Price went up from ${money(i.rise.from, cur)}</span>` : ''}${i.last ? `<span>last paid ${day(i.last)}</span>` : ''}${withCancel && i.kind !== 'fxfee' && i.kind !== 'fee' ? `<a href="${esc(E.cancelLink(i))}" target="_blank" rel="noopener noreferrer">How to cancel</a>` : ''}</div>
+    </li>`;
+  }
+  function ghost(k) {
+    const w = [150, 110, 180, 130, 160][k % 5];
+    return `<li class="row" aria-hidden="true"><span class="tick"></span><div class="nm"><span class="ghost" style="width:${w}px"></span></div><div class="yr"><span class="ghost" style="width:64px"></span></div><div class="meta"><span class="ghost" style="width:${w - 40}px"></span></div></li>`;
+  }
+  function render(first) {
+    const el = $('results'), { res, cur } = state;
+    el.classList.add('on');
+    const open = state.sample || state.unlocked || isPaid() || res.subs.length <= FREE_ROWS;
+    const span = res.from ? `${day(res.from)} to ${day(res.to)}` : '';
+    let h = '';
+    if (!res.subs.length && !res.bills.length && !res.fees.length) {
+      h = `<p class="say">Nothing repeats in this statement.</p>
+        <p class="sub-say">We read ${plural(state.n, 'transaction')}${span ? ' from ' + span : ''} and found no payments that come back on a schedule. Statements covering two or three months find the most.</p>
+        <div class="after"><button class="choose" type="button" data-act="add">Add another statement</button><button class="ghostbtn" type="button" data-act="again">Start again</button></div>`;
+      el.innerHTML = h; bind(); if (first) focusResults(); return;
+    }
+    const { on, total } = totals();
+    h += `<p class="say">You're paying <span class="big" id="bigNum">${money(total, cur, true)}</span>a year for ${plural(on.length, 'subscription')}.</p>
+      <p class="sub-say">That's ${money(total / 12, cur)} a month, found in ${plural(state.n, 'transaction')}${span ? ' from ' + span : ''}.</p>`;
+    if (state.sample) h += `<p class="note">This is a sample statement with made-up numbers. Everything is shown so you can see how it works.</p>`;
+    else if (res.spanDays < 45) h += `<p class="note">This statement covers ${res.spanDays} days, so anything charged less often than monthly won't show yet. Add another month to catch it.</p>`;
+    h += `<p class="tip">Not a subscription? Untick it and it comes off the total.</p>`;
+    const shown = open ? res.subs : res.subs.slice(0, FREE_ROWS);
+    h += `<ol class="ledger">${shown.map(i => row(i, true)).join('')}</ol>`;
+    if (!open) {
+      const rest = res.subs.length - FREE_ROWS, extra = res.bills.length + res.fees.length;
+      h += `<div class="locked"><ol class="ledger">${Array.from({ length: Math.min(rest, 4) }, (_, k) => ghost(k)).join('')}</ol>
+        <div class="gate"><div class="card">
+          <h3>${plural(rest, 'more subscription')}, plus how to cancel every one.</h3>
+          <p>${extra ? `We also found ${[res.bills.length ? plural(res.bills.length, 'bill') : '', res.fees.length ? plural(res.fees.length, 'bank fee') : ''].filter(Boolean).join(' and ')} worth a look.` : 'See the whole list and keep it on this device.'}</p>
+          <button class="choose" type="button" data-act="unlock">${PAY_URL ? `Unlock everything for ${PRICE}` : 'Unlock everything (free in preview)'}</button>
+          <small>${PAY_URL ? 'One payment, not a subscription. Card, Apple Pay or Google Pay.' : "Payments aren't switched on yet, so it's free for now."}</small>
+        </div></div></div>`;
+    } else {
+      if (res.bills.length) h += `<h2 class="sec">Bills worth checking</h2><p class="sec-note">You need these, but they're worth a price check.</p><ol class="ledger">${res.bills.map(i => row(i, true)).join('')}</ol>`;
+      if (res.fees.length) h += `<h2 class="sec">Bank fees</h2><p class="sec-note">Money paid to your bank that you can often avoid.</p><ol class="ledger">${res.fees.map(i => row(i, false)).join('')}</ol>`;
+    }
+    h += `<div class="after"><button class="choose" type="button" data-act="share">Share my number</button><button class="ghostbtn" type="button" data-act="add">Add another statement</button><button class="ghostbtn" type="button" data-act="again">Start again</button></div>`;
+    el.innerHTML = h;
+    bind();
+    if (first) { countUp(total); focusResults(); }
+  }
+  function focusResults() { const el = $('results'); el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); el.focus({ preventScroll: true }); }
+  function countUp(total) {
+    const el = $('bigNum'); if (!el || reduced) return;
+    const t0 = performance.now(), dur = 900;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = money(total * e, state.cur, true); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function bind() {
+    $('results').querySelectorAll('.row .tick').forEach(b => b.addEventListener('click', () => {
+      const id = b.closest('.row').dataset.id;
+      state.off = state.off.includes(id) ? state.off.filter(x => x !== id) : state.off.concat(id);
+      save(); render(false);
+    }));
+    $('results').querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+  }
+  function act(a) {
+    if (a === 'unlock') {
+      if (!PAY_URL) { store.set('mottai:paid', 'preview'); state.unlocked = true; render(false); return; }
+      save(); location.href = PAY_URL; return;
+    }
+    if (a === 'share') return share();
+    if (a === 'add') { $('file').dataset.append = '1'; $('file').click(); return; }
+    if (a === 'again') { $('results').classList.remove('on'); $('results').innerHTML = ''; txns = []; rawText = ''; window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); $('chooseBtn').focus(); }
+  }
+
+  // ---------- share card ----------
+  async function card(total, n) {
+    try { await document.fonts.load('900 100px "Zen Kaku Gothic New"'); await document.fonts.load('700 50px "Zen Kaku Gothic New"'); } catch (e) { }
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+    const g = c.getContext('2d'), F = '"Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif';
+    g.fillStyle = '#1B2A6B'; g.fillRect(0, 0, 1080, 1350);
+    g.save(); g.translate(108, 120); g.rotate(Math.PI / 4); g.fillStyle = '#E03C28';
+    g.beginPath(); g.moveTo(-18, -18); g.lineTo(18, -18); g.arc(0, 0, 18 * Math.SQRT2, -Math.PI / 4, 3 * Math.PI / 4); g.closePath(); g.fill(); g.restore();
+    g.fillStyle = '#fff'; g.font = `900 52px ${F}`; g.fillText('Mottai', 150, 138);
+    g.font = `700 64px ${F}`; g.fillText("I'm paying", 90, 470);
+    let size = 230; const num = money(total, state.cur, true);
+    do { g.font = `900 ${size}px ${F}`; size -= 6; } while (g.measureText(num).width > 900 && size > 80);
+    g.fillText(num, 82, 700);
+    g.fillStyle = '#E03C28'; g.fillRect(90, 740, Math.min(560, g.measureText(num).width * .6), 18);
+    g.fillStyle = '#fff'; g.font = `700 64px ${F}`; g.fillText(`a year for ${plural(n, 'subscription')}.`, 90, 860);
+    g.fillStyle = '#FFD9D1'; g.font = `400 42px ${F}`; g.fillText('Find yours in seconds. Nothing gets uploaded.', 90, 1150);
+    g.fillStyle = '#fff'; g.font = `700 46px ${F}`; g.fillText((CFG.siteUrl || location.host + location.pathname).replace(/^https?:\/\//, '').replace(/\/$/, ''), 90, 1220);
+    g.save(); g.fillStyle = 'rgba(255,255,255,.22)'; g.font = `700 40px ${F}`;
+    [...'もったいない'].forEach((ch, k) => g.fillText(ch, 960, 200 + k * 56)); g.restore();
+    return new Promise(ok => c.toBlob(ok, 'image/png'));
+  }
+  async function share() {
+    const { on, total } = totals();
+    const url = CFG.siteUrl || location.origin + location.pathname;
+    const text = `I just found out I'm paying ${money(total, state.cur, true)} a year for ${plural(on.length, 'subscription')}. Check yours, nothing gets uploaded: ${url}`;
+    const blob = await card(total, on.length);
+    const file = new File([blob], 'mottai.png', { type: 'image/png' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+      if (navigator.share) { await navigator.share({ text, url }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mottai.png'; document.body.appendChild(a); a.click(); a.remove();
+    try { await navigator.clipboard.writeText(text); status('Image saved and the message copied. Paste it anywhere.'); } catch (e) { status('Image saved.'); }
+  }
+
+  // ---------- sample ----------
+  function sampleCSV() {
+    const D = 86400000, now = new Date(), end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - D, start = end - 91 * D;
+    const rows = [], add = (t, desc, amt, cr) => { if (t >= start && t <= end) rows.push([t, desc, amt, cr]); };
+    const monthly = (d, desc, amt) => { for (let k = 0; k <= 4; k++) { const m = new Date(start); add(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + k, d), desc, amt); } };
+    monthly(3, 'NETFLIX.COM MELBOURNE AU', 18.99); monthly(9, 'SPOTIFY P1A2B3C4D SYDNEY', 13.99); monthly(21, 'DISNEY PLUS SYDNEY AUS', 15.99);
+    monthly(12, 'APPLE.COM/BILL SYDNEY AU', 4.49); monthly(25, 'APPLE.COM/BILL SYDNEY AU', 12.99); monthly(17, 'GOOGLE*YOUTUBEPREMIUM G.CO/HELPPAY', 16.99);
+    monthly(28, 'ADOBE *CREATIVE CLD', 32.99); monthly(6, 'AMAZON PRIME*AB12CD3 SYDNEY', 9.99); monthly(1, 'MONTHLY ACCOUNT FEE', 5);
+    monthly(14, 'HEYDAY PILATES STUDIO', 39); monthly(11, 'TELSTRA CORP LTD', 89); monthly(20, 'OSKO PAYMENT TO MUM', 100);
+    for (let t = start + 2 * D, i = 0; t <= end; t += 7 * D, i++) {
+      add(t, 'TRANSFER TO J SMITH RENT', 650); add(t + 2 * D, 'WOOLWORTHS 1234 CASTLE HILL', 80 + (i * 37) % 90 + .35);
+      add(t + 3 * D, 'SQ *BELLA PIZZA', 25 + (i * 7) % 16 + .5); add(t + 4 * D, 'AMPOL CASTLE HILL', 60 + (i * 13) % 30 + .2);
+      add(t + D, 'SQ *CAFE MOCHA', 5.5); add(t + 3 * D, 'SQ *CAFE MOCHA', 5.5);
+      if (i % 2) { add(t, 'ANYTIME FITNESS CASTLE HILL', 31.9); add(t + D, 'SALARY ACME PTY LTD', 3450, true); }
+    }
+    add(end - 40 * D, 'INTERNATIONAL TRANSACTION FEE', .62); add(end - 12 * D, 'INTERNATIONAL TRANSACTION FEE', 1.05);
+    const p = n => String(n).padStart(2, '0');
+    return rows.sort((a, b) => b[0] - a[0]).map(([t, d, a, cr]) => { const x = new Date(t); return `${x.getUTCFullYear()}-${p(x.getUTCMonth() + 1)}-${p(x.getUTCDate())},"${d}",${cr ? '' : '-'}${a.toFixed(2)}`; }).join('\n');
+  }
+
+  // ---------- wiring ----------
+  const fileEl = $('file'), basin = $('basin');
+  $('chooseBtn').addEventListener('click', () => { fileEl.dataset.append = ''; fileEl.click(); });
+  fileEl.addEventListener('change', () => { const ap = fileEl.dataset.append === '1'; ripple(); handleFiles(fileEl.files, ap); fileEl.value = ''; fileEl.dataset.append = ''; });
+  ['dragenter', 'dragover'].forEach(ev => basin.addEventListener(ev, e => { e.preventDefault(); basin.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => basin.addEventListener(ev, e => { e.preventDefault(); basin.classList.remove('over'); }));
+  basin.addEventListener('drop', e => { ripple(e.clientX, e.clientY); handleFiles(e.dataTransfer.files, false); });
+  $('sampleBtn').addEventListener('click', () => { ripple(); txns = E.parseCSV(sampleCSV()); rawText = ''; run(true); });
+  $('pasteBtn').addEventListener('click', () => { const p = $('paste'), on = !p.classList.contains('on'); p.classList.toggle('on', on); $('pasteBtn').setAttribute('aria-expanded', on); if (on) $('pasteBox').focus(); });
+  $('pasteGo').addEventListener('click', () => {
+    const text = $('pasteBox').value; rawText = text;
+    const csv = E.parseCSV(text); txns = csv.length ? csv : E.parseLines(text.split(/\r?\n/)); run(false);
+  });
+  $('clearBtn').addEventListener('click', () => { store.del('mottai:v1'); state = null; $('results').classList.remove('on'); $('results').innerHTML = ''; status('Cleared. Nothing from your statement is left on this device.'); });
+
+  // back from checkout, or coming back later
+  const q = new URLSearchParams(location.search);
+  if (q.has('paid')) { store.set('mottai:paid', q.get('paid') || '1'); history.replaceState(null, '', location.pathname + location.hash); }
+  const saved = store.get('mottai:v1');
+  if (saved && saved.res) { state = Object.assign({ unlocked: false }, saved); render(q.has('paid')); }
+  if (CFG.sw && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { });
+})();
+</script>
+</body>
+</html>
