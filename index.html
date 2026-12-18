@@ -184,7 +184,7 @@ footer p{margin:4px 0}
     <section class="faq" id="faq">
       <h2>Questions</h2>
       <details><summary>Which banks work?</summary><p>Any bank, in any country, that lets you save a statement as a PDF or CSV. Screenshots of your transactions work too. Scanned paper statements are harder to read, so take a screenshot of those instead.</p></details>
-      <details><summary>What do I get for <span data-price>A$5</span>?</summary><p>The full list, a link to cancel each subscription, and the bills and bank fees we found. You pay once. It isn't a subscription.</p></details>
+      <details><summary>What do I get for <span data-price>A$5</span>?</summary><p>The full list, a link to cancel each subscription, and the bills and bank fees we found. You pay once. It isn't a subscription. The launch price is A$5 until 31 December, then A$9, and checkout shows it in your own currency.</p></details>
       <details><summary>How does it decide what's a subscription?</summary><p>It looks for payments to the same place, at about the same price, on a regular schedule, and it knows the names of more than 150 common services. Anything it has only seen once is marked as an estimate. If something isn't a subscription, untick it and it comes off the total.</p></details>
       <details><summary>Can it cancel them for me?</summary><p>Not yet. Each one links to the place where you cancel it.</p></details>
       <details id="terms"><summary>Terms and refunds</summary><p>Mottai shows what it finds in the statement you give it, and it can miss things or count something that isn't a subscription, so check before you cancel anything. If it didn't work on your statement, you can ask for a refund within 30 days. Your rights under Australian Consumer Law aren't affected.</p></details>
@@ -812,7 +812,7 @@ footer p{margin:4px 0}
           <h3>${plural(rest, 'more subscription')}, plus how to cancel every one.</h3>
           <p>${extra ? `We also found ${[res.bills.length ? plural(res.bills.length, 'bill') : '', res.fees.length ? plural(res.fees.length, 'bank fee') : ''].filter(Boolean).join(' and ')} worth a look.` : 'See the whole list and keep it on this device.'}</p>
           <button class="choose" type="button" data-act="unlock">${PAY_URL ? `Unlock everything for ${PRICE}` : 'Unlock everything (free in preview)'}</button>
-          <small>${PAY_URL ? 'One payment, not a subscription. Card, Apple Pay or Google Pay.' : "Payments aren't switched on yet, so it's free for now."}</small>
+          <small>${PAY_URL ? 'Launch price until 31 December, then A$9. One payment, not a subscription. Checkout shows it in your own currency.' : "Payments aren't switched on yet, so it's free for now."}</small>
         </div></div></div>`;
     } else {
       if (res.bills.length) h += `<h2 class="sec">Bills worth checking</h2><p class="sec-note">You need these, but they're worth a price check.</p><ol class="ledger">${res.bills.map(i => row(i, true)).join('')}</ol>`;
